@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090711">
+  <meta name="description" content="Radin AI - دستیار هوشمند فارسی">
+  <title>Radin AI | دستیار هوشمند</title>
+  <style>
+    :root{color-scheme:dark;--bg:#090711;--panel:#11101c;--panel2:#171426;--line:#29243c;--purple:#8b5cf6;--purple2:#a78bfa;--text:#f7f4ff;--muted:#a6a0b8}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#302052 0,transparent 55%),var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif;min-height:100vh}
+    .app{max-width:920px;margin:auto;min-height:100vh;display:flex;flex-direction:column;padding:18px}
+    header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 2px 18px}
+    .brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#a78bfa,#5b21b6);display:grid;place-items:center;font-weight:900;font-size:20px;box-shadow:0 8px 30px #8b5cf644}
+    h1{font-size:19px;margin:0}.sub{font-size:11px;color:var(--muted);margin-top:5px}.status{font-size:11px;color:#c4b5fd;border:1px solid #55417d;border-radius:30px;padding:7px 10px}
+    main{flex:1;display:flex;flex-direction:column;max-width:780px;width:100%;margin:0 auto}
+    .welcome{text-align:center;margin:auto 0 24px;padding:36px 10px 12px}.orb{width:76px;height:76px;margin:0 auto 18px;border-radius:26px;background:linear-gradient(145deg,#8b5cf6,#3b176f);display:grid;place-items:center;font-size:34px;box-shadow:0 0 65px #8b5cf655}
+    .welcome h2{font-size:27px;margin:0 0 10px}.welcome p{color:var(--muted);font-size:14px;line-height:2;margin:0}
+    .suggestions{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin-top:22px}.suggestions button{background:#151222;border:1px solid var(--line);color:#ddd5f7;border-radius:14px;padding:10px 13px;font:inherit;font-size:12px;cursor:pointer}
+    #chat{display:flex;flex-direction:column;gap:14px;padding:22px 0;overflow:auto}.msg{max-width:88%;padding:13px 15px;border-radius:17px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}.user{align-self:flex-start;background:#33205a;border:1px solid #5b3b91;border-bottom-left-radius:5px}.assistant{align-self:flex-end;background:var(--panel2);border:1px solid var(--line);border-bottom-right-radius:5px}.typing{color:var(--muted)}
+    .composer{position:sticky;bottom:0;padding:12px 0 4px;background:linear-gradient(transparent,var(--bg) 20%)}.inputbox{display:flex;align-items:flex-end;gap:10px;padding:10px;background:#13111f;border:1px solid #39304f;border-radius:20px;box-shadow:0 12px 40px #0007}
+    textarea{flex:1;resize:none;max-height:140px;min-height:42px;border:0;outline:0;background:transparent;color:var(--text);font:14px/1.8 Tahoma,Arial;padding:9px}.send{width:44px;height:44px;border:0;border-radius:14px;background:linear-gradient(135deg,#a78bfa,#6d28d9);color:white;font-size:20px;cursor:pointer}.send:disabled{opacity:.45;cursor:not-allowed}
+    .fine{font-size:10px;color:#777187;text-align:center;margin:10px 0}.hidden{display:none!important}
+    @media(max-width:600px){.app{padding:12px}.welcome h2{font-size:23px}.msg{max-width:94%}.status{font-size:10px}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><div class="logo">R</div><div><h1>Radin AI</h1><div class="sub">دستیار هوشمند فارسی</div></div></div>
+    <div class="status">● آماده گفتگو</div>
+  </header>
+  <main>
+    <section class="welcome" id="welcome">
+      <div class="orb">✦</div>
+      <h2>سلام! من Radin AI هستم</h2>
+      <p>چه کاری می‌تونم برات انجام بدم؟<br>سؤالت رو بنویس تا با هم شروع کنیم.</p>
+      <div class="suggestions">
+        <button data-prompt="یک داستان کوتاه و هیجان‌انگیز بگو">یک داستان بساز</button>
+        <button data-prompt="یک موضوع علمی جالب را ساده توضیح بده">چیز جدید یاد بگیر</button>
+        <button data-prompt="برای ساخت یک سایت حرفه‌ای راهنمایی‌ام کن">کمک برنامه‌نویسی</button>
+      </div>
+    </section>
+    <section id="chat" aria-live="polite"></section>
+    <section class="composer">
+      <div class="inputbox">
+        <textarea id="prompt" rows="1" placeholder="پیامت رو برای Radin AI بنویس..." aria-label="پیام"></textarea>
+        <button class="send" id="send" aria-label="ارسال">➤</button>
+      </div>
+      <div class="fine">Radin AI ممکن است اشتباه کند؛ اطلاعات مهم را بررسی کن.</div>
+    </section>
+  </main>
+</div>
+<script>
+  const chat = document.getElementById("chat");
+  const input = document.getElementById("prompt");
+  const send = document.getElementById("send");
+  const welcome = document.getElementById("welcome");
+  const history = [];
+  let busy = false;
+
+  function addMessage(role, content, extra="") {
+    const el = document.createElement("div");
+    el.className = `msg ${role} ${extra}`;
+    el.textContent = content;
+    chat.appendChild(el);
+    chat.scrollTop = chat.scrollHeight;
+    return el;
+  }
+
+  async function submit(text) {
+    const content = (text ?? input.value).trim();
+    if (!content || busy) return;
+    welcome.classList.add("hidden");
+    input.value = "";
+    input.style.height = "42px";
+    addMessage("user", content);
+    history.push({ role: "user", content });
+    busy = true; send.disabled = true;
+    const pending = addMessage("assistant", "در حال فکر کردن…", "typing");
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: history.slice(-20) })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "خطا در دریافت پاسخ");
+      pending.textContent = data.answer;
+      pending.classList.remove("typing");
+      history.push({ role: "assistant", content: data.answer });
+    } catch (err) {
+      pending.textContent = err.message || "ارتباط برقرار نشد.";
+      pending.classList.remove("typing");
+      pending.style.borderColor = "#8b4564";
+    } finally {
+      busy = false; send.disabled = false; input.focus(); chat.scrollTop = chat.scrollHeight;
+    }
+  }
+
+  send.addEventListener("click", () => submit());
+  input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } });
+  input.addEventListener("input", () => { input.style.height = "42px"; input.style.height = Math.min(input.scrollHeight, 140) + "px"; });
+  document.querySelectorAll("[data-prompt]").forEach(b => b.addEventListener("click", () => submit(b.dataset.prompt)));
+</script>
+</body>
+</html>
